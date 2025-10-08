@@ -16,8 +16,7 @@ export class SpeechService {
       this.recognition = new SpeechRecognition();
       this.recognition.continuous = false;
       this.recognition.interimResults = false;
-      // FORCE English language only
-      this.recognition.lang = 'en-US';
+      this.recognition.lang = this.currentLanguage;
     }
     this.synthesis = SpeechSynthesis;
   }
@@ -37,14 +36,14 @@ export class SpeechService {
   }
 
   /**
-   * Set language for recognition and synthesis (LOCKED to English)
+   * Set language for recognition and synthesis
    */
   setLanguage(language: string): void {
-    // Force English only - ignore other language settings
-    this.currentLanguage = 'en-US';
+    this.currentLanguage = language;
     if (this.recognition) {
-      this.recognition.lang = 'en-US';
+      this.recognition.lang = language;
     }
+    console.log(`Language set to: ${language}`);
   }
 
   /**
@@ -59,14 +58,14 @@ export class SpeechService {
       return;
     }
 
-    // FORCE English language - do not use currentLanguage
-    this.recognition.lang = 'en-US';
+    // Set language for recognition
+    this.recognition.lang = this.currentLanguage;
     
     console.log('Speech Recognition Language SET TO:', this.recognition.lang);
 
     this.recognition.onresult = (event: any) => {
       const transcript = event.results[0][0].transcript;
-      console.log('Voice Input Transcript (should be English):', transcript);
+      console.log(`Voice Input Transcript (${this.currentLanguage}):`, transcript);
       onResult(transcript);
     };
 
@@ -101,7 +100,7 @@ export class SpeechService {
   }
 
   /**
-   * Speak text using text-to-speech (ENGLISH ONLY)
+   * Speak text using text-to-speech with multilingual support
    */
   speak(
     text: string,
@@ -117,21 +116,22 @@ export class SpeechService {
     this.synthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
-    // FORCE English language
-    utterance.lang = 'en-US';
+    utterance.lang = this.currentLanguage;
     utterance.rate = 0.9; // Slightly slower for better understanding
     utterance.pitch = 1.0;
     utterance.volume = 1.0;
 
-    // Find English voice only
+    // Find appropriate voice for the language
     const voices = this.synthesis.getVoices();
-    const englishVoice = voices.find(v => 
-      v.lang === 'en-US' || 
-      v.lang === 'en-GB' || 
-      v.lang.startsWith('en')
+    const targetVoice = voices.find(v => 
+      v.lang === this.currentLanguage || 
+      v.lang.startsWith(this.currentLanguage.split('-')[0])
     );
-    if (englishVoice) {
-      utterance.voice = englishVoice;
+    if (targetVoice) {
+      utterance.voice = targetVoice;
+      console.log(`Using voice: ${targetVoice.name} (${targetVoice.lang})`);
+    } else {
+      console.warn(`No voice found for language: ${this.currentLanguage}`);
     }
 
     utterance.onend = () => {

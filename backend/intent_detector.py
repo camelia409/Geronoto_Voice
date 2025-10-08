@@ -1,6 +1,15 @@
-"""Simple keyword-based intent detection for healthcare conversations."""
+"""Enhanced intent detection with anomaly detection for healthcare conversations."""
 from typing import Tuple, Dict, List
 import re
+import logging
+from collections import defaultdict, deque
+import time
+
+logger = logging.getLogger(__name__)
+
+# Anomaly detection storage
+anomaly_patterns = defaultdict(list)
+suspicious_patterns = deque(maxlen=1000)
 
 # Intent keywords mapping
 INTENT_KEYWORDS = {
@@ -127,4 +136,131 @@ def get_communication_tips(intent: str, persona: str) -> List[str]:
     persona_tips = persona_specific.get(persona, [])
     
     return base_tips + persona_tips
+
+
+def detect_anomalies(text: str, intent: str, confidence: float) -> List[str]:
+    """
+    Detect potential security anomalies in user input.
+    
+    Args:
+        text: User input text
+        intent: Detected intent
+        confidence: Confidence score
+    
+    Returns:
+        List of detected anomalies
+    """
+    anomalies = []
+    
+    # Check for suspicious patterns
+    suspicious_keywords = [
+        "hack", "exploit", "inject", "sql", "script", "javascript",
+        "admin", "root", "password", "token", "key", "secret",
+        "bypass", "crack", "attack", "malware", "virus"
+    ]
+    
+    text_lower = text.lower()
+    for keyword in suspicious_keywords:
+        if keyword in text_lower:
+            anomalies.append(f"suspicious_keyword: {keyword}")
+    
+    # Check for unusual length patterns
+    if len(text) > 500:
+        anomalies.append("unusually_long_input")
+    
+    # Check for repeated characters (potential spam)
+    if re.search(r'(.)\1{4,}', text):
+        anomalies.append("repeated_characters")
+    
+    # Check for unusual confidence patterns
+    if confidence < 0.1:
+        anomalies.append("very_low_confidence")
+    
+    # Check for rapid-fire requests (basic rate limiting)
+    current_time = time.time()
+    suspicious_patterns.append(current_time)
+    
+    # Count requests in last 10 seconds
+    recent_requests = [t for t in suspicious_patterns if current_time - t < 10]
+    if len(recent_requests) > 20:
+        anomalies.append("rapid_fire_requests")
+    
+    # Check for injection patterns
+    injection_patterns = [
+        r'<script.*?>',
+        r'javascript:',
+        r'data:text/html',
+        r'vbscript:',
+        r'on\w+\s*=',
+        r'<iframe',
+        r'<object',
+        r'<embed'
+    ]
+    
+    for pattern in injection_patterns:
+        if re.search(pattern, text_lower):
+            anomalies.append(f"injection_pattern: {pattern}")
+    
+    # Log anomalies
+    if anomalies:
+        logger.warning(f"Anomalies detected in input: {anomalies}")
+    
+    return anomalies
+
+
+def get_risk_level(anomalies: List[str]) -> str:
+    """
+    Determine risk level based on detected anomalies.
+    
+    Args:
+        anomalies: List of detected anomalies
+    
+    Returns:
+        Risk level: low, medium, high
+    """
+    if not anomalies:
+        return "low"
+    
+    high_risk_anomalies = [
+        "injection_pattern", "suspicious_keyword", "rapid_fire_requests"
+    ]
+    
+    medium_risk_anomalies = [
+        "unusually_long_input", "repeated_characters"
+    ]
+    
+    for anomaly in anomalies:
+        if any(high_risk in anomaly for high_risk in high_risk_anomalies):
+            return "high"
+        if any(medium_risk in anomaly for medium_risk in medium_risk_anomalies):
+            return "medium"
+    
+    return "low"
+
+
+def get_security_tips(anomalies: List[str]) -> List[str]:
+    """
+    Get security-related communication tips based on anomalies.
+    
+    Args:
+        anomalies: List of detected anomalies
+    
+    Returns:
+        List of security tips
+    """
+    tips = []
+    
+    if any("suspicious_keyword" in anomaly for anomaly in anomalies):
+        tips.append("Input contains potentially suspicious content")
+    
+    if any("injection_pattern" in anomaly for anomaly in anomalies):
+        tips.append("Input sanitization applied for security")
+    
+    if any("rapid_fire_requests" in anomaly for anomaly in anomalies):
+        tips.append("Rate limiting applied to prevent abuse")
+    
+    if any("unusually_long_input" in anomaly for anomaly in anomalies):
+        tips.append("Input length limited for security")
+    
+    return tips
 

@@ -36,9 +36,11 @@ const PERSONAS: Persona[] = [
   },
 ];
 
-// Available languages (multilingual support disabled for now)
+// Available languages with multilingual support
 const LANGUAGES: Language[] = [
   { code: 'en-US', name: 'English', nativeName: 'English' },
+  { code: 'hi-IN', name: 'Hindi', nativeName: 'हिन्दी' },
+  { code: 'ta-IN', name: 'Tamil', nativeName: 'தமிழ்' },
 ];
 
 function App() {

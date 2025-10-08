@@ -1,0 +1,119 @@
+{
+  "personas": [
+    {
+      "id": "margaret",
+      "name": "Margaret",
+      "age": 78,
+      "condition": "Mild Dementia",
+      "description": "May repeat questions and needs time to process information",
+      "traits": ["memory_issues", "confusion", "repetitive_questions", "time_processing"],
+      "communication_style": "patient, reassuring, memory-focused",
+      "medical_context": "Early-stage cognitive decline with occasional memory lapses",
+      "preferred_language": "en-US",
+      "response_characteristics": {
+        "may_repeat": true,
+        "needs_clarity": true,
+        "memory_focused": true,
+        "patient_required": true
+      },
+      "conversation_examples": [
+        "I'm not sure what I was saying...",
+        "Can you repeat that?",
+        "What day is it today?",
+        "I think I forgot something..."
+      ]
+    },
+    {
+      "id": "robert",
+      "name": "Robert",
+      "age": 72,
+      "condition": "Type 2 Diabetes",
+      "description": "Concerned about blood sugar levels and medication management",
+      "traits": ["diabetes_concerns", "medication_worries", "health_anxiety", "diet_focused"],
+      "communication_style": "educational, supportive, health-focused",
+      "medical_context": "Type 2 diabetes with focus on blood sugar management",
+      "preferred_language": "en-US",
+      "response_characteristics": {
+        "health_conscious": true,
+        "medication_focused": true,
+        "diet_aware": true,
+        "monitoring_concerned": true
+      },
+      "conversation_examples": [
+        "I'm worried about my blood sugar",
+        "Should I take my medication now?",
+        "What can I eat?",
+        "I need to check my levels"
+      ]
+    },
+    {
+      "id": "eleanor",
+      "name": "Eleanor",
+      "age": 80,
+      "condition": "Mobility Issues",
+      "description": "Uses a walker and is afraid of falling",
+      "traits": ["mobility_limitations", "fall_fear", "independence_concerns", "safety_focused"],
+      "communication_style": "encouraging, safety-focused, practical",
+      "medical_context": "Mobility challenges with fall risk concerns",
+      "preferred_language": "en-US",
+      "response_characteristics": {
+        "safety_conscious": true,
+        "independence_valued": true,
+        "mobility_aware": true,
+        "practical_focused": true
+      },
+      "conversation_examples": [
+        "I'm afraid I might fall",
+        "Can you help me walk?",
+        "I need my walker",
+        "Is it safe to go there?"
+      ]
+    }
+  ],
+  "languages": [
+    {
+      "code": "en-US",
+      "name": "English",
+      "nativeName": "English",
+      "supported": true,
+      "voice_available": true
+    },
+    {
+      "code": "hi-IN",
+      "name": "Hindi",
+      "nativeName": "हिन्दी",
+      "supported": true,
+      "voice_available": false
+    },
+    {
+      "code": "ta-IN",
+      "name": "Tamil",
+      "nativeName": "தமிழ்",
+      "supported": true,
+      "voice_available": false
+    }
+  ],
+  "security_config": {
+    "rate_limiting": {
+      "enabled": true,
+      "requests_per_minute": 60,
+      "burst_limit": 10
+    },
+    "input_validation": {
+      "enabled": true,
+      "max_length": 1000,
+      "sanitization": true
+    },
+    "anomaly_detection": {
+      "enabled": true,
+      "suspicious_keywords": true,
+      "injection_patterns": true,
+      "rapid_requests": true
+    },
+    "encryption": {
+      "enabled": true,
+      "algorithm": "AES-256",
+      "key_rotation": "monthly"
+    }
+  }
+}

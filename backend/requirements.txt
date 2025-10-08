@@ -15,4 +15,9 @@ beautifulsoup4>=4.12.0
 pypdf>=5.0.0
 python-multipart>=0.0.10
 httpx>=0.27.0
+# Security enhancements
+cryptography>=41.0.0
+pydantic[email]>=2.10.0
+# Optional: SQLCipher for database encryption
+# pysqlcipher3>=1.1.0
 
