@@ -13,7 +13,6 @@ interface VoiceSimulatorProps {
   conversationHistory: ConversationTurn[];
   isListening: boolean;
   isSpeaking: boolean;
-  currentLanguage: string;
 }
 
 const VoiceSimulator: React.FC<VoiceSimulatorProps> = ({
@@ -24,7 +23,6 @@ const VoiceSimulator: React.FC<VoiceSimulatorProps> = ({
   conversationHistory,
   isListening,
   isSpeaking,
-  currentLanguage,
 }) => {
   const [textInput, setTextInput] = useState('');
   const conversationEndRef = useRef<HTMLDivElement>(null);

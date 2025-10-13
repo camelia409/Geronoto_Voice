@@ -1,11 +1,9 @@
 /**
- * Main App component for GerontoVoice
+ * Main App component for GerontoVoice - 2-Page Design
  */
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import PersonaSelector from './components/PersonaSelector';
 import LanguageSelector from './components/LanguageSelector';
-import VoiceSimulator from './components/VoiceSimulator';
-import FeedbackDisplay from './components/FeedbackDisplay';
 import { apiService } from './services/api';
 import { speechService } from './services/speech';
 import { Persona, Language, ConversationTurn, FeedbackResponse } from './types';
@@ -45,6 +43,7 @@ const LANGUAGES: Language[] = [
 
 function App() {
   // State management
+  const [currentPage, setCurrentPage] = useState<'setup' | 'conversation'>('setup');
   const [selectedPersona, setSelectedPersona] = useState<string>('margaret');
   const [selectedLanguage, setSelectedLanguage] = useState<string>('en-US');
   const [isSimulationActive, setIsSimulationActive] = useState<boolean>(false);
@@ -67,7 +66,6 @@ function App() {
   // Load voices for speech synthesis
   useEffect(() => {
     if (speechService.isSynthesisSupported()) {
-      // Load voices
       speechSynthesis.getVoices();
       window.speechSynthesis.onvoiceschanged = () => {
         speechSynthesis.getVoices();
@@ -81,6 +79,7 @@ function App() {
     setSessionId(null);
     setFeedback(null);
     setError(null);
+    setCurrentPage('conversation');
     console.log('Simulation started');
   };
 
@@ -93,6 +92,11 @@ function App() {
     console.log('Simulation stopped');
   };
 
+  const handleBackToSetup = () => {
+    handleStopSimulation();
+    setCurrentPage('setup');
+  };
+
   const handleUserInput = async (userInput: string) => {
     if (!userInput.trim()) return;
 
@@ -100,7 +104,6 @@ function App() {
     setError(null);
 
     try {
-      // Call simulate API
       const response = await apiService.simulate({
         user_input: userInput,
         persona: selectedPersona,
@@ -108,17 +111,14 @@ function App() {
         session_id: sessionId || undefined,
       });
 
-      // Update session ID
       if (!sessionId) {
         setSessionId(response.session_id);
       }
 
-      // Update intent and confidence
       setCurrentIntent(response.intent);
       setCurrentConfidence(response.confidence_score);
       setCommunicationTips(response.communication_tips);
 
-      // Add to conversation history
       const newTurn: ConversationTurn = {
         user: userInput,
         ai: response.ai_response,
@@ -128,7 +128,6 @@ function App() {
       };
       setConversationHistory((prev) => [...prev, newTurn]);
 
-      // Speak AI response
       setIsSpeaking(true);
       speechService.speak(
         response.ai_response,
@@ -141,7 +140,6 @@ function App() {
         }
       );
 
-      // Get feedback
       try {
         const feedbackResponse = await apiService.getFeedback({
           session_id: response.session_id,
@@ -162,83 +160,330 @@ function App() {
     }
   };
 
+  const selectedPersonaData = PERSONAS.find(p => p.id === selectedPersona);
+  const selectedLanguageData = LANGUAGES.find(l => l.code === selectedLanguage);
+
   return (
-    <div className="app">
+    <div className="app" data-page={currentPage}>
       <header className="app-header">
-        <h1>GerontoVoice</h1>
-        <p className="subtitle">AI Voice Simulator for Elder Care Training</p>
+        <div className="header-content">
+          <div className="header-brand">
+            <div className="header-logo">🎙️</div>
+            <div className="header-text">
+              <h1>GerontoVoice</h1>
+              <p className="subtitle">AI Voice Simulator for Elder Care Training</p>
+            </div>
+          </div>
+          <div className="header-controls">
+            {currentPage === 'conversation' && (
+              <div className="header-status">
+                <span className="status-dot"></span>
+                <span>Session Active</span>
+              </div>
+            )}
+            <div className="security-badge">🔒 Local Processing</div>
+          </div>
+        </div>
       </header>
 
-      <main className="app-main">
-        {/* Configuration Section */}
-        <div className="config-section">
-          <PersonaSelector
-            personas={PERSONAS}
-            selectedPersona={selectedPersona}
-            onPersonaChange={setSelectedPersona}
-            disabled={isSimulationActive}
-          />
-
-          {/* Language selector hidden when only one language available */}
-          {LANGUAGES.length > 1 && (
-            <LanguageSelector
-              languages={LANGUAGES}
-              selectedLanguage={selectedLanguage}
-              onLanguageChange={setSelectedLanguage}
-              disabled={isSimulationActive}
-            />
-          )}
-        </div>
-
-        {/* Error Display */}
-        {error && (
-          <div className="error-message">
-            <strong>Error:</strong> {error}
-          </div>
-        )}
-
-        {/* Loading Indicator */}
-        {isLoading && (
-          <div className="loading-indicator">
-            <div className="spinner"></div>
-            <span>Processing...</span>
-          </div>
-        )}
-
-        {/* Main Content */}
-        <div className="main-content">
-          {/* Voice Simulator */}
-          <div className="simulator-section">
-            <VoiceSimulator
-              isActive={isSimulationActive}
-              onStart={handleStartSimulation}
-              onStop={handleStopSimulation}
-              onUserInput={handleUserInput}
-              conversationHistory={conversationHistory}
-              isListening={isListening}
-              isSpeaking={isSpeaking}
-              currentLanguage={selectedLanguage}
-            />
-          </div>
-
-          {/* Feedback Display */}
-          {isSimulationActive && (
-            <div className="feedback-section">
-              <FeedbackDisplay
-                feedback={feedback}
-                confidenceScore={currentConfidence}
-                intent={currentIntent}
-                communicationTips={communicationTips}
-              />
+      {/* PAGE 1: SETUP / CONFIGURATION */}
+      {currentPage === 'setup' && (
+        <main className="setup-page">
+          <div className="setup-container">
+            <div className="setup-welcome">
+              <div className="welcome-icon">👋</div>
+              <h2>Welcome to GerontoVoice</h2>
+              <p>Configure your training session to practice empathetic communication with elderly patients</p>
             </div>
-          )}
-        </div>
-      </main>
+
+            <div className="setup-content">
+              <div className="setup-section">
+                <PersonaSelector
+                  personas={PERSONAS}
+                  selectedPersona={selectedPersona}
+                  onPersonaChange={setSelectedPersona}
+                  disabled={false}
+                />
+              </div>
+
+              {LANGUAGES.length > 1 && (
+                <div className="setup-section">
+                  <LanguageSelector
+                    languages={LANGUAGES}
+                    selectedLanguage={selectedLanguage}
+                    onLanguageChange={setSelectedLanguage}
+                    disabled={false}
+                  />
+                </div>
+              )}
+
+              <div className="setup-section">
+                <div className="security-features">
+                  <h3>🔒 Privacy & Security</h3>
+                  <div className="feature-grid">
+                    <div className="feature-item">
+                      <div className="feature-icon">🛡️</div>
+                      <div className="feature-text">
+                        <strong>Encrypted</strong>
+                        <span>All data is encrypted locally</span>
+                      </div>
+                    </div>
+                    <div className="feature-item">
+                      <div className="feature-icon">📴</div>
+                      <div className="feature-text">
+                        <strong>Offline</strong>
+                        <span>Works without internet</span>
+                      </div>
+                    </div>
+                    <div className="feature-item">
+                      <div className="feature-icon">🔐</div>
+                      <div className="feature-text">
+                        <strong>Private</strong>
+                        <span>No data leaves your device</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="setup-actions">
+                <button 
+                  className="btn btn-primary btn-large"
+                  onClick={handleStartSimulation}
+                >
+                  <span>Start Training Session</span>
+                  <span className="btn-arrow">→</span>
+                </button>
+                <p className="setup-hint">
+                  You'll practice voice conversations with <strong>{selectedPersonaData?.name}</strong> in <strong>{selectedLanguageData?.name}</strong>
+                </p>
+              </div>
+            </div>
+          </div>
+        </main>
+      )}
+
+      {/* PAGE 2: CONVERSATION INTERFACE */}
+      {currentPage === 'conversation' && (
+        <main className="conversation-page">
+          <div className="conversation-layout">
+            {/* Left: Chat Interface */}
+            <div className="conversation-main">
+              <div className="conversation-header">
+                <div className="conversation-info">
+                  <div className="persona-badge">
+                    <span className="persona-avatar-small">
+                      {selectedPersona === 'margaret' ? '👩‍🦳' : selectedPersona === 'robert' ? '👨‍🦲' : '👩‍🦽'}
+                    </span>
+                    <div>
+                      <strong>{selectedPersonaData?.name}</strong>
+                      <span className="persona-condition-small">{selectedPersonaData?.condition}</span>
+                    </div>
+                  </div>
+                  <button className="btn btn-secondary btn-back" onClick={handleBackToSetup}>
+                    ← Back to Setup
+                  </button>
+                </div>
+              </div>
+
+              {error && (
+                <div className="error-message">
+                  <strong>Error:</strong> {error}
+                </div>
+              )}
+
+              {isLoading && (
+                <div className="loading-indicator">
+                  <div className="spinner"></div>
+                  <span>Processing...</span>
+                </div>
+              )}
+
+              <div className="chat-messages">
+                {conversationHistory.length === 0 ? (
+                  <div className="empty-chat">
+                    <p>Start the conversation by speaking or typing your message.</p>
+                  </div>
+                ) : (
+                  <>
+                    {conversationHistory.map((turn, index) => (
+                      <div key={index} className="message-bubble">
+                        <div className="message-user">
+                          <div className="message-content">
+                            <p className="message-text">{turn.user}</p>
+                            <div className="message-meta">
+                              <span className="message-timestamp">
+                                {turn.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="message-ai">
+                          <div className="message-content">
+                            <p className="message-text">{turn.ai}</p>
+                            <div className="message-meta">
+                              <span className="message-timestamp">
+                                {turn.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                              <span className="message-intent">{turn.intent.replace('_', ' ')}</span>
+                              <span className="message-confidence">
+                                {(turn.confidence * 100).toFixed(0)}% confidence
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </>
+                )}
+              </div>
+
+              {isSimulationActive && (
+                <div className="chat-input">
+                  <div className="status-indicators">
+                    {isListening && (
+                      <span className="status-badge listening">
+                        🎤 Listening...
+                      </span>
+                    )}
+                    {isSpeaking && (
+                      <span className="status-badge speaking">
+                        🔊 Speaking...
+                      </span>
+                    )}
+                  </div>
+
+                  <form 
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const input = e.currentTarget.textInput.value;
+                      if (input.trim()) {
+                        handleUserInput(input.trim());
+                        e.currentTarget.textInput.value = '';
+                      }
+                    }} 
+                    className="input-form"
+                  >
+                    <input
+                      name="textInput"
+                      type="text"
+                      placeholder="Type your message or use voice input..."
+                      className="text-input"
+                      disabled={isListening || isSpeaking}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-voice"
+                      onClick={() => {
+                        if (!speechService.isRecognitionSupported()) {
+                          alert('Speech recognition is not supported in your browser. Please use Chrome or Edge.');
+                          return;
+                        }
+                        speechService.startListening(
+                          (transcript) => {
+                            handleUserInput(transcript);
+                          },
+                          (error) => {
+                            console.error('Speech recognition error:', error);
+                            alert(`Speech recognition error: ${error}`);
+                          }
+                        );
+                      }}
+                      disabled={isListening || isSpeaking}
+                      title="Voice input"
+                    >
+                      🎤
+                    </button>
+                    <button
+                      type="submit"
+                      className="btn btn-send"
+                      disabled={isListening || isSpeaking}
+                    >
+                      Send
+                    </button>
+                  </form>
+                </div>
+              )}
+            </div>
+
+            {/* Right: Feedback Panel */}
+            <div className="conversation-sidebar">
+              <div className="feedback-display">
+                <div className="feedback-header">
+                  <h3 className="feedback-title">Real-time Feedback</h3>
+                </div>
+
+                {currentIntent && (
+                  <div className="feedback-section">
+                    <h4>Detected Intent</h4>
+                    <div className="intent-display">{currentIntent.replace('_', ' ')}</div>
+                  </div>
+                )}
+
+                {currentConfidence !== null && (
+                  <div className="feedback-section">
+                    <h4>Confidence Score</h4>
+                    <div className="confidence-meter">
+                      <div className="confidence-label">
+                        <span>Confidence</span>
+                        <span>{(currentConfidence * 100).toFixed(0)}%</span>
+                      </div>
+                      <div className="confidence-bar">
+                        <div 
+                          className="confidence-fill" 
+                          style={{ width: `${currentConfidence * 100}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {feedback && (
+                  <div className="feedback-section">
+                    <h4>Skill Analysis</h4>
+                    <div className="skill-scores">
+                      {feedback.empathy_score !== undefined && (
+                        <div className="skill-item">
+                          <span className="skill-name">Empathy</span>
+                          <span className="skill-score">{feedback.empathy_score.toFixed(1)}</span>
+                        </div>
+                      )}
+                      {feedback.overall_score !== undefined && (
+                        <div className="skill-item">
+                          <span className="skill-name">Overall</span>
+                          <span className="skill-score">{feedback.overall_score.toFixed(1)}</span>
+                        </div>
+                      )}
+                      {!feedback.empathy_score && !feedback.overall_score && (
+                        <div className="skill-item">
+                          <span className="skill-name">Analyzing...</span>
+                          <span className="skill-score">-</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {communicationTips.length > 0 && (
+                  <div className="communication-tips">
+                    <div className="tips-header">Communication Tips</div>
+                    <ul className="tips-list">
+                      {communicationTips.map((tip, index) => (
+                        <li key={index}>{tip}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </main>
+      )}
 
       <footer className="app-footer">
         <p>GerontoVoice - Educational Tool for Healthcare Training</p>
         <p className="privacy-note">
-          🔒 Privacy-focused: All processing happens locally
+          🛡️ Privacy-focused: All processing happens locally
         </p>
       </footer>
     </div>
@@ -246,4 +491,3 @@ function App() {
 }
 
 export default App;
-

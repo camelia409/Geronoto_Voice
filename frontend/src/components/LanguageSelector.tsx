@@ -19,15 +19,14 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({
 }) => {
   return (
     <div className="language-selector">
-      <label htmlFor="language-select">
-        <strong>Language:</strong>
-      </label>
+      <h3>Select Language</h3>
       <select
         id="language-select"
         value={selectedLanguage}
         onChange={(e) => onLanguageChange(e.target.value)}
         disabled={disabled}
         className="language-dropdown"
+        aria-label="Select conversation language"
       >
         {languages.map((lang) => (
           <option key={lang.code} value={lang.code}>
